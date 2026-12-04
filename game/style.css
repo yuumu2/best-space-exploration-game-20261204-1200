@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #0b1026; color: #efe8d6; }
+body { display: grid; place-items: center; min-height: 100vh; }
+#flight { position: relative; width: min(100vw, 160vh); aspect-ratio: 8 / 5; container-type: inline-size; }
+canvas { display: block; width: 100%; height: 100%; }
+#controls { position: absolute; inset: 0; pointer-events: none; }
+button { pointer-events: auto; position: absolute; padding: 0; cursor: pointer; background: transparent; color: transparent; border: 0; }
+button:focus-visible { outline: 2px solid #f9dc9a; outline-offset: 2px; }
+#status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
