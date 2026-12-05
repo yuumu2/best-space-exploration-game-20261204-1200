@@ -5,7 +5,7 @@ import { record } from './log.js';
 
 const typeLabel = {
   rock: 'SAMPLE', ice: 'SAMPLE', gas: 'SCOOP', wreck: 'SALVAGE',
-  garden: 'LAND', signal: 'INTERPRET',
+  garden: 'LAND', signal: 'INTERPRET', volcanic: 'CORE', station: 'DOCK',
 };
 
 export function siteActions(run, site, emergency = false) {
@@ -33,6 +33,7 @@ export function siteActions(run, site, emergency = false) {
   const full = needsSlot && slots(run) >= capacity;
   const reward = finds[site.finds[0]];
   const price = [reward.value ? '+' + reward.value : reward.fuel ? '+' + reward.fuel + ' FUEL' : '', '1 SOL'];
+  if (reward.charges) price.unshift('+'+reward.charges+' SCANS');
   if (site.type === 'gas') price.push('−5 HULL');
   return [{
     id: 'work', label: full ? 'HOLD FULL · OPEN LOG TO JETTISON' : [typeLabel[site.type], ...price].filter(Boolean).join(' · '),

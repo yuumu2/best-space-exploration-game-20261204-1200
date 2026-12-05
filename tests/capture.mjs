@@ -84,8 +84,12 @@ try {
     }
     assert.deepEqual(exceptions, []);
     assert.equal(ready, true, scene+' did not paint');
-    const { data } = await page('Page.captureScreenshot', { format:'jpeg', quality:94, captureBeyondViewport:false });
-    const bytes = Buffer.from(data, 'base64');
+    let bytes;
+    for (const quality of [94, 89, 84, 79]) {
+      const { data } = await page('Page.captureScreenshot', { format:'jpeg', quality, captureBeyondViewport:false });
+      bytes = Buffer.from(data, 'base64');
+      if (bytes.length <= 262144) break;
+    }
     const name = (i+1)+'-'+scene+'.jpg';
     assert.ok(bytes.length <= 262144, name+' exceeds 256 KiB');
     files.push({ name, bytes });

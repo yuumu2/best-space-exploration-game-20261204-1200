@@ -2,20 +2,24 @@ import { drawChart } from './chart.js';
 import { drawSystem } from './system.js';
 import { drawLedger } from './ledger-view.js';
 import { makeSky } from './sky.js';
-import { cutter, planet } from './entities.js';
+import { cutter } from './entities.js';
+import { planet } from './planets.js';
+import { sectors } from './sector.js';
 import { wake } from './effects.js';
 import { gauge } from './gauge.js';
 import { duration } from './burn.js';
 import { brass, button, ellipse, glow, label, line, muted, panel } from './ink.js';
 
-function launch(c, targets) {
-  planet(c,'gas',555,217,137);
+function launch(c, run, targets) {
+  const next = sectors[(sectors.indexOf(run.sector)+1)%sectors.length];
+  planet(c,run.sector.id === 'reach' ? 'gas' : 'ice',555,217,137);
   glow(c, 251, 252, 115, '#8ad5e765');
   wake(c, 255, 264, 150, true);
   cutter(c, 255, 260, 1.65, -.25);
   label(c, 'FARLEDGER', 36, 80, 66, brass, 'left', 'serif');
-  label(c, 'KESTREL REACH · SURVEY CHARTER', 40, 137, 21);
+  label(c, 'SURVEY · '+run.sector.name.toUpperCase(), 40, 137, 21);
   label(c, '12 SOLS · +15 PER SYSTEM SCANNED', 40, 169, 18, muted);
+  button(c, targets, 'CHART '+next.name.toUpperCase(), 40, 189, 284, 'sector', next.id);
   panel(c, 30, 330, 708, 120);
   label(c, 'HOME FUEL IS SEALED', 48, 352, 23, brass);
   label(c, 'The last berth takes a discovery or a fuel pod.', 48, 381, 18);
@@ -49,8 +53,8 @@ export function makeRenderer(canvas) {
   const sky = makeSky();
   return (run, compact = false) => {
     const targets = [];
-    sky(c, run.time, run.flight ? 2 : 1);
-    if (run.view === 'launch') launch(c, targets);
+    sky(c,run.sector.seed,run.time,run.flight ? 2 : 1);
+    if (run.view === 'launch') launch(c, run, targets);
     if (run.view === 'chart') drawChart(c, run, targets, compact);
     if (run.view === 'system') drawSystem(c, run, targets, compact);
     if (run.view === 'burn') burn(c, run);

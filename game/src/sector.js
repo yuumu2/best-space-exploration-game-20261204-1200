@@ -23,7 +23,6 @@ export const stars = [
   star('ember', 'Ember', 647, 89, 5, [site('shard', 'Shard', 'rock', 2.6, ['ore'])]),
   star('meridian', 'Meridian', 690, 302, 5, [site('orchard', 'Orchard', 'garden', 1.6, ['orchard'])], true),
 ];
-export const byId = Object.fromEntries(stars.map(entry => [entry.id, entry]));
 
 export const lanes = [
   [HOME, 'carrow', 9, 1], [HOME, 'quiet', 6, 0], [HOME, 'bight', 8, 1],
@@ -34,9 +33,32 @@ export const lanes = [
   ['loom', 'meridian', 6, 5], ['thimble', 'meridian', 10, 5],
 ].map(([a, b, ly, index]) => ({ a, b, ly, index }));
 
-export function exits(id, visible) {
-  return lanes.flatMap(lane => {
+export function exits(id, visible, sector = sectors[0]) {
+  return sector.lanes.flatMap(lane => {
     const to = lane.a === id ? lane.b : lane.b === id ? lane.a : null;
     return to && visible.has(to) ? [{ lane, to }] : [];
   });
 }
+
+function makeSector(id, name, seed, stars, lanes) {
+  return {
+    id, name, seed, stars, lanes,
+    byId: Object.fromEntries(stars.map(star => [star.id, star])),
+  };
+}
+
+const shoalSites = {
+  bight: [site('kiln', 'The Kiln', 'volcanic', 1.9, ['glass'])],
+  vesper: [site('relay', 'Vesper Relay', 'station', 2.2, ['relay'])],
+};
+
+export const sectors = [
+  makeSector('reach', 'Kestrel Reach', 2941, stars, lanes),
+  makeSector('shoal', 'Sable Shoal', 8603, stars.map(star => ({
+    ...star, y: 410 - star.y, sites: shoalSites[star.id] ?? star.sites,
+  })), lanes.map(lane => {
+    if (lane.a === 'bight' && lane.b === 'morrow') return { ...lane, b: 'sere' };
+    if (lane.a === 'sere' && lane.b === 'carrow') return { ...lane, b: 'morrow' };
+    return lane;
+  })),
+];

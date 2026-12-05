@@ -68,3 +68,28 @@ export function laneClosure() {
   while (!run.result) command(run, 'wait');
   return run;
 }
+
+// The second chart offers its own Bight site and a different onward lane.
+export function shoalSurvey() {
+  const run = createRun();
+  command(run, 'sector', 'shoal');
+  command(run, 'launch');
+  jump(run, 'bight');
+  inspect(run, 'kiln');
+  command(run, 'work', 'work');
+  jump(run, 'home', { clean: true });
+  command(run, 'bank');
+  return run;
+}
+
+export function shoalRelay() {
+  const run = createRun();
+  command(run, 'sector', 'shoal');
+  command(run, 'launch', 'pod');
+  jump(run, 'carrow', { clean: true });
+  inspect(run, 'cairn');
+  jump(run, 'vesper', { clean: true });
+  inspect(run, 'relay');
+  command(run, 'work', 'work');
+  return run;
+}

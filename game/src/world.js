@@ -1,4 +1,4 @@
-import { byId, exits, HOME, stars } from './sector.js';
+import { exits, HOME, sectors } from './sector.js';
 import { advance, charter } from './charter.js';
 import { lanePrice, quote } from './rules.js';
 import { beginBurn, burnResult, steerBurn } from './burn.js';
@@ -7,10 +7,10 @@ import { workSite } from './operations.js';
 import { jettison, loadPod } from './cargo.js';
 import { closeLedger } from './debrief.js';
 
-export function createRun() {
+export function createRun(sector = sectors[0]) {
   return {
-    at: HOME, sol: 0, fuel: 19, hull: 30, charges: 6, broken: false,
-    visible: new Set(stars.filter(star => !star.hidden).map(star => star.id)),
+    sector, at: HOME, sol: 0, fuel: 19, hull: 30, charges: 6, broken: false,
+    visible: new Set(sector.stars.filter(star => !star.hidden).map(star => star.id)),
     surveyed: new Set(), scanned: new Set(), worked: new Set(), hold: [], log: [],
     view: 'launch', target: null, site: null, message: '', flight: null,
     time: 0, sweep: null, parkingAU: 0, clean: false, result: null, logPage: 0,
@@ -18,12 +18,12 @@ export function createRun() {
 }
 
 export function localRescue(run) {
-  return byId[run.at].sites.find(site => site.finds.some(id =>
+  return run.sector.byId[run.at].sites.find(site => site.finds.some(id =>
     (id === 'scoop' || id === 'tanks') && !run.worked.has(site.id + '/' + id)));
 }
 
 export function canFly(run) {
-  return exits(run.at, run.visible).some(({ lane }) => lanePrice(lane, run.sol).minimum <= run.fuel);
+  return exits(run.at, run.visible, run.sector).some(({ lane }) => lanePrice(lane, run.sol).minimum <= run.fuel);
 }
 
 function checkEnd(run, cause) {
@@ -46,7 +46,7 @@ export function tick(run, dt, thrust = false) {
   if (!run.flight || !steerBurn(run.flight, dt, thrust)) return;
   const { quote: leg } = run.flight;
   const burn = burnResult(run.flight);
-  const cause = byId[run.at].name + ' → ' + byId[leg.to].name + ' · sol ' + run.sol;
+  const cause = run.sector.byId[run.at].name + ' → ' + run.sector.byId[leg.to].name + ' · sol ' + run.sol;
   run.flight = null;
   if (burn.cost > run.fuel) {
     run.fuel = 0;
@@ -59,7 +59,7 @@ export function tick(run, dt, thrust = false) {
   run.at = leg.to;
   run.view = run.at === HOME ? 'chart' : 'system';
   run.target = null;
-  run.site = byId[run.at].sites[0]?.id ?? null;
+  run.site = run.sector.byId[run.at].sites[0]?.id ?? null;
   run.sweep = null;
   run.parkingAU = burn.parking ? 0.4 : 0;
   run.clean = burn.clean;
@@ -69,7 +69,7 @@ export function tick(run, dt, thrust = false) {
 
 export function act(run, action, value) {
   if (action === 'restart' && run.result) {
-    Object.assign(run, createRun());
+    Object.assign(run, createRun(run.sector));
     return true;
   }
   if (action === 'log' && !run.flight && run.view !== 'launch') {
@@ -87,6 +87,12 @@ export function act(run, action, value) {
     return true;
   }
   if (run.flight || run.result) return false;
+  if (action === 'sector' && run.view === 'launch') {
+    const sector = sectors.find(entry => entry.id === value);
+    if (!sector) return false;
+    Object.assign(run, createRun(sector));
+    return true;
+  }
   if (action === 'launch' && run.view === 'launch') {
     if (value === 'pod') loadPod(run);
     run.view = 'chart';
@@ -112,16 +118,16 @@ export function act(run, action, value) {
     advance(run);
     run.sweep = null;
     run.message = 'HELD ORBIT FOR 1 SOL';
-    checkEnd(run, 'The Drift closed the last affordable lane at ' + byId[run.at].name + '.');
+    checkEnd(run, 'The Drift closed the last affordable lane at ' + run.sector.byId[run.at].name + '.');
     return true;
   }
   if (action === 'jettison' && run.view === 'log') return jettison(run, value);
-  if (action === 'system' && byId[run.at].sites.length) {
+  if (action === 'system' && run.sector.byId[run.at].sites.length) {
     run.view = 'system';
     return true;
   }
   if (run.view !== 'system') return false;
-  const sites = byId[run.at].sites;
+  const sites = run.sector.byId[run.at].sites;
   if (action === 'site' && sites.some(site => site.id === value)) {
     run.site = value;
     run.sweep = null;
@@ -130,7 +136,7 @@ export function act(run, action, value) {
   const site = sites.find(site => site.id === run.site);
   if (action === 'scan' || action === 'ping') return scanSystem(run, site, action === 'ping');
   if (action === 'work' && run.sol < charter.deadline && workSite(run, site, value, !canFly(run))) {
-    checkEnd(run, 'After site work at ' + byId[run.at].name + ', sol ' + run.sol + '.');
+    checkEnd(run, 'After site work at ' + run.sector.byId[run.at].name + ', sol ' + run.sol + '.');
     return true;
   }
   return false;

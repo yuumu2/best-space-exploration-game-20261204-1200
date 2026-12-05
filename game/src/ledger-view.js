@@ -24,9 +24,9 @@ function stamp(c, x, y, family, lit) {
 }
 
 function receiptGrid(c, run, x, y) {
-  const { found, total, chart } = census(run);
+  const { found, total, chart, possible } = census(run);
   label(c, 'FINDS '+found.size+'/'+total+' · CHART '+chart+'%', x, y, 24, brass);
-  const families = Map.groupBy(Object.entries(finds), ([, entry]) => entry.family);
+  const families = Map.groupBy(Object.entries(finds).filter(([id]) => possible.has(id)), ([, entry]) => entry.family);
   [...families].forEach(([family, entries], row) => {
     const centre = y+43+36*row;
     line(c, [[x,centre+17],[x+234,centre+17]], '#696582');
@@ -76,7 +76,7 @@ export function drawLedger(c, run, targets, compact) {
       label(c, end.cause, 44, 292, 16);
       label(c, end.tip, 44, 313, 16, muted);
     }
-    button(c, targets, 'SAME REACH', 45, 401, 149, 'restart');
+    button(c, targets, 'SAME SECTOR', 45, 401, 149, 'restart');
     button(c, targets, 'OPEN LOG', 205, 401, 128, 'log');
   }
 }

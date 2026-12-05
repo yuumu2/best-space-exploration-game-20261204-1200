@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { lanePrice, quote } from '../game/src/rules.js';
 import { exits } from '../game/src/sector.js';
 import { act, canFly, createRun } from '../game/src/world.js';
-import { chartDecision, command, discoveryRescue, jump, laneClosure, safeReturn } from '../game/src/replays.js';
+import { chartDecision, command, discoveryRescue, jump, laneClosure, safeReturn, shoalRelay, shoalSurvey } from '../game/src/replays.js';
 
 const cover = chartDecision();
 const bet = quote(cover, 'quiet');
@@ -48,3 +48,22 @@ assert.equal(act(pod, 'work', 'work'), false);
 command(pod, 'log');
 assert.equal(act(pod, 'jettison', 'pod'), false);
 console.log('Cargo: a charter pod occupies the last berth for the voyage.');
+
+const shoal = shoalSurvey();
+assert.equal(shoal.sector.id, 'shoal');
+assert.equal(shoal.result.kind, 'banked');
+assert.equal(shoal.result.score, 51);
+assert.equal(shoal.broken, false);
+assert.deepEqual(shoal.log.map(entry => entry.id), ['glass']);
+const bightExits = exits('bight', shoal.visible, shoal.sector).map(exit => exit.to);
+assert.deepEqual(bightExits, ['home', 'sere']);
+command(shoal, 'restart');
+assert.equal(shoal.sector.id, 'shoal');
+
+const relay = shoalRelay();
+assert.equal(relay.at, 'vesper');
+assert.equal(relay.sol, 3);
+assert.equal(relay.charges, 6);
+assert.deepEqual(relay.log.map(entry => entry.id), ['relay']);
+assert.equal(act(relay, 'work', 'work'), false);
+console.log('Sable Shoal: banked 51 from a volcanic core; docked at the relay and restored two scans.');

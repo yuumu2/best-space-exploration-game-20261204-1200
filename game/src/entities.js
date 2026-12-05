@@ -1,4 +1,4 @@
-import { brass, ellipse, glow, line, polygon, random } from './ink.js';
+import { brass, ellipse, glow, line, polygon } from './ink.js';
 
 export function cutter(c, x, y, scale, angle = 0) {
   c.save();
@@ -13,64 +13,6 @@ export function cutter(c, x, y, scale, angle = 0) {
   line(c, [[-36,3],[-5,4],[42,0]], brass, 2);
   line(c, [[-38,-8],[-38,8]], '#b6e9f3', 4);
   ellipse(c, -10, 0, 12, 25, '#fff0ce', -0.25, 1);
-  c.restore();
-}
-
-const palettes = {
-  garden: ['#a8e1c0','#417f91','#1b3454'],
-  gas: ['#e6c295','#9479a0','#41385c'],
-  rock: ['#c4baa2','#877f98','#383b60'],
-  ice: ['#e1f8fb','#7fafd0','#313962'],
-  signal: ['#d0b9fb','#8967cf','#2e2762'],
-};
-
-export function planet(c, type, x, y, r, resolved = true) {
-  c.save();
-  c.translate(x, y);
-  const [light, middle, night] = resolved ? palettes[type] : ['#535478','#333451','#151b36'];
-  const surface = c.createLinearGradient(-r, -r, r * 0.8, r);
-  surface.addColorStop(0, light);
-  surface.addColorStop(0.39, middle);
-  surface.addColorStop(1, night);
-  glow(c, -r * 0.35, -r * 0.3, r * 1.5, resolved ? '#72c8cf45' : '#8476ba29');
-  if (type === 'gas') {
-    ellipse(c, 0, 0, r * 1.63, r * 0.34, '#bdb1db88', -0.26, r * 0.075);
-    ellipse(c, 0, 0, r * 1.83, r * 0.45, '#bdb1db44', -0.26, 2);
-  }
-  ellipse(c, 0, 0, r, r, surface);
-  c.save();
-  c.clip();
-  c.scale(r, r);
-  if (resolved && type === 'garden') {
-    polygon(c, [[-.9,-.57],[-.49,-.67],[-.34,-.42],[-.13,-.43],[.11,-.18],[-.05,.03],[-.27,.04],[-.33,.32],[-.61,.19],[-.81,.18],[-.66,-.12],[-.98,-.1]], '#83bc9b');
-    polygon(c, [[.15,-.56],[.4,-.66],[.61,-.34],[.84,-.29],[.63,-.01],[.41,-.11],[.3,.12],[.13,-.07],[.27,-.27]], '#589d95');
-    const rng = random(17);
-    for (let i = 0; i < 48; i++) {
-      const a = rng() * 0.74;
-      const b = 0.12 + rng() * 0.6;
-      if (Math.sin(a * 29 + b * 28) > 0.28) ellipse(c, a, b, 0.014, 0.014, '#d5eab8');
-    }
-    c.globalAlpha = 0.55;
-    line(c, [[-.93,-.15],[-.61,-.31],[-.3,-.3],[.02,-.49],[.38,-.49]], '#d1ede0', .025);
-    line(c, [[-.71,.41],[-.52,.47],[-.1,.36],[.32,.41],[.64,.24]], '#c0e4df', .019);
-  } else if (resolved && type === 'rock') {
-    ellipse(c, -.31, -.31, .40, .25, '#5c5c77', -.32);
-    ellipse(c, -.34, -.35, .39, .23, '#bbb3a6', -.32, .035);
-  } else if (resolved && type === 'ice') {
-    polygon(c, [[-1,-.57],[-.25,-.3],[.03,-.51],[.49,-.4],[1,-.72],[1,-1],[-1,-1]], '#ebf8fa');
-  } else if (resolved && type === 'gas') {
-    for (let i = -4; i <= 4; i++) ellipse(c, -.1, i * .22, 1.2, .06, i % 2 ? '#e1ba9b55' : '#51456b65', -.11);
-  } else if (resolved && type === 'signal') {
-    for (const size of [.23,.46,.7]) ellipse(c, 0, 0, size, size, '#e0c8f9', 0, .025);
-  }
-  c.restore();
-  if (type === 'gas') {
-    c.beginPath();
-    c.ellipse(0, 0, r * 1.63, r * .34, -.26, 0, Math.PI);
-    c.strokeStyle = '#cec2e1a0';
-    c.lineWidth = Math.max(2, r * .075);
-    c.stroke();
-  }
   c.restore();
 }
 
@@ -99,5 +41,25 @@ export function wreck(c, x, y, scale, resolved) {
   for (const [dx,dy] of [[25,-35],[37,32],[62,44],[-11,-44]]) {
     polygon(c, [[dx,dy],[dx+8,dy-2],[dx+5,dy+5],[dx-3,dy+2]], '#a6a0be');
   }
+  c.restore();
+}
+
+export function relay(c, x, y, radius, resolved) {
+  c.save();
+  c.translate(x,y);
+  c.rotate(-.35);
+  c.scale(radius,radius);
+  const light = resolved ? '#cfd5ec' : '#505271';
+  const metal = resolved ? '#747d9f' : '#353853';
+  line(c,[[-.92,0],[.92,0]],metal,.09);
+  for (const direction of [-1,1]) {
+    const x = direction*.58;
+    polygon(c,[[x-.25,-.34],[x+.25,-.34],[x+.25,.34],[x-.25,.34]],metal);
+    for (const offset of [-.17,0,.17]) line(c,[[x+offset,-.32],[x+offset,.32]],'#252d51',.025);
+  }
+  ellipse(c,0,0,.32,.45,light);
+  ellipse(c,.16,-.2,.43,.15,light,-.62);
+  line(c,[[.1,-.17],[.35,-.65],[.52,-.72]],light,.04);
+  if (resolved) glow(c,.52,-.72,.24,'#acdbffb0');
   c.restore();
 }

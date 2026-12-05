@@ -1,39 +1,39 @@
-import { byId } from './sector.js';
 import { forecast, homeRoute } from './rules.js';
 import { capacity, slots } from './cargo.js';
 import { siteActions } from './operations.js';
 import { canFly } from './world.js';
-import { cutter, planet, wreck } from './entities.js';
-import { discoveryBanner, sweepRing, wake } from './effects.js';
+import { cutter, relay, wreck } from './entities.js';
+import { planet } from './planets.js';
+import { corona, discoveryBanner, sweepRing, wake } from './effects.js';
 import { gauge, sealEmblem } from './gauge.js';
-import { brass, button, ellipse, glow, label, line, muted, panel } from './ink.js';
+import { brass, button, ellipse, label, line, muted, panel } from './ink.js';
 
 const classes = {
   rock: 'ROCKY WORLD', ice: 'ICE WORLD', gas: 'GAS GIANT',
-  garden: 'GARDEN WORLD', wreck: 'DERELICT', signal: 'ANOMALY',
+  garden: 'GARDEN WORLD', wreck: 'DERELICT', signal: 'ANOMALY', volcanic: 'VOLCANIC WORLD', station: 'RELAY STATION',
 };
 
 export function drawSystem(c, run, targets, compact) {
-  const system = byId[run.at];
+  const system = run.sector.byId[run.at];
   const site = system.sites.find(entry => entry.id === run.site);
   const seen = run.scanned.has(site.id);
   const actions = siteActions(run, site, !canFly(run));
   const salvage = compact && site.id === 'wreck';
   const garden = compact && site.type === 'garden';
-  const home = homeRoute(run.at, run.sol, run.visible).fuel;
+  const home = homeRoute(run.at, run.sol, run.visible, run.sector).fuel;
 
-  glow(c, 47, 151, 135, '#dbcaff60');
-  ellipse(c, 47, 151, 19, 19, '#e6d9ee');
-  ellipse(c, 47, 151, 25, 25, '#d4bbfdab', 0, 1);
+  corona(c,47,151,20);
   for (const [i, other] of system.sites.filter(entry => entry !== site).entries()) {
     if (salvage) break;
     const eye = run.scanned.has(other.id);
     if (other.type === 'wreck') wreck(c, 651, 120+i*64, .28, eye);
+    else if (other.type === 'station') relay(c,651,120+i*64,28,eye);
     else planet(c, other.type, 651, 120+i*64, 25, eye);
   }
   if (site.type === 'wreck') wreck(c, 417, 210, salvage ? 1.78 : 1.44, seen);
+  else if (site.type === 'station') relay(c,446,205,139,seen);
   else {
-    const radius = garden ? 126 : 109;
+    const radius = garden ? 142 : 119;
     const resolving = seen && run.sweep?.site === site.id && !run.sweep.ping && run.sweep.age < 1.55;
     planet(c, site.type, 446, 205, radius, seen && !resolving);
     if (resolving) {
@@ -60,7 +60,7 @@ export function drawSystem(c, run, targets, compact) {
     return;
   }
   if (salvage) {
-    label(c, 'DRIFT · '+forecast(run), 384, 36, 29, '#e1d2fe', 'center');
+    label(c, 'THE DRIFT · '+forecast(run), 384, 36, 28, '#e1d2fe', 'center');
     label(c, 'THE CARROW', 36, 103, 46, brass, 'left', 'serif');
     label(c, 'CORE +90 · 1 SLOT / TANKS +6 · 1 SOL', 384, 349, 28, brass, 'center');
     for (let i = 0; i < capacity; i++) {
@@ -76,7 +76,7 @@ export function drawSystem(c, run, targets, compact) {
     return;
   }
   label(c, system.name.toUpperCase()+' · SOL '+run.sol+'/12', 26, 31, 27, brass, 'left', 'serif');
-  label(c, forecast(run), 744, 31, 18, '#e1d2fe', 'right');
+  label(c, 'THE DRIFT · '+forecast(run), 744, 31, 18, '#e1d2fe', 'right');
   label(c, (seen ? site.name : 'UNRESOLVED · '+site.au+' AU').toUpperCase(), 26, 85, 27, brass);
   const detail = seen ? classes[site.type] : 'POSSIBLE '+classes[site.type]+' · PING OR SCAN';
   label(c, detail+'  ·  '+slots(run)+'/6 HOLD', 26, 114, 18, muted);

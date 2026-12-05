@@ -1,4 +1,6 @@
 export const finds = {
+  glass: { family: 'Samples', name: 'Lava glass', value: 36, story: 'A glass ribbon from the Kiln’s fault.' },
+  relay: { family: 'Salvage', name: 'Relay cartridge', charges: 2, story: 'An abandoned relay tuned the scanner.' },
   ore: { family: 'Samples', name: 'Cairn ore', value: 20, story: 'Magnetic stone from the old quarry.' },
   fossil: { family: 'Samples', name: 'Spiral fossil', value: 36, story: 'A sea once turned here.' },
   ice: { family: 'Samples', name: 'Polar ice', value: 28, story: 'Frozen air older than the guild.' },

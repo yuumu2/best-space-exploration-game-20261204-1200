@@ -1,16 +1,17 @@
 import { finds } from './finds.js';
-import { byId, stars } from './sector.js';
 
 export function record(run, id) {
-  const entry = { ...finds[id], id, sol: run.sol, star: byId[run.at].name };
+  const entry = { ...finds[id], id, sol: run.sol, star: run.sector.byId[run.at].name };
   run.log.push(entry);
   return entry;
 }
 
 export function census(run) {
+  const possible = new Set(run.sector.stars.flatMap(star => star.sites.flatMap(site => site.finds)));
   return {
+    possible,
     found: new Set(run.log.map(entry => entry.id)),
-    total: Object.keys(finds).length,
-    chart: Math.floor(100 * run.surveyed.size / (stars.length - 1)),
+    total: possible.size,
+    chart: Math.floor(100 * run.surveyed.size / (run.sector.stars.length - 1)),
   };
 }

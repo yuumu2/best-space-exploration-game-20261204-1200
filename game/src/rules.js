@@ -8,7 +8,7 @@ export function lanePrice(lane, sol) {
   return { base, maximum: base + 1, minimum: Math.max(1, base - 1), hull: storm ? 4 : 0 };
 }
 
-export function homeRoute(from, sol, visible) {
+export function homeRoute(from, sol, visible, sector) {
   const memo = new Map();
   function search(id, time) {
     if (id === HOME) return { fuel: 0, path: [] };
@@ -17,7 +17,7 @@ export function homeRoute(from, sol, visible) {
     const key = id + '/' + time;
     if (memo.has(key)) return memo.get(key);
     let best = { fuel: Infinity, path: [] };
-    for (const { lane, to } of exits(id, visible)) {
+    for (const { lane, to } of exits(id, visible, sector)) {
       const next = search(to, time + 1);
       const fuel = lanePrice(lane, time).maximum + next.fuel;
       if (fuel < best.fuel) best = { fuel, path: [{ from: id, to, lane, sol: time }, ...next.path] };
@@ -29,11 +29,11 @@ export function homeRoute(from, sol, visible) {
 }
 
 export function quote(run, to) {
-  const leg = exits(run.at, run.visible).find(exit => exit.to === to);
+  const leg = exits(run.at, run.visible, run.sector).find(exit => exit.to === to);
   if (!leg) return null;
   const price = lanePrice(leg.lane, run.sol);
-  const home = homeRoute(to, run.sol + 1, run.visible);
-  const current = homeRoute(run.at, run.sol, run.visible);
+  const home = homeRoute(to, run.sol + 1, run.visible, run.sector);
+  const current = homeRoute(run.at, run.sol, run.visible, run.sector);
   const arrival = run.fuel - price.maximum;
   // The next guaranteed home hop is itself authorized by the seal.
   const homeward = current.path[0]?.to === to;
@@ -42,9 +42,9 @@ export function quote(run, to) {
 }
 
 export function forecast(run) {
-  const direct = exits(run.at, run.visible).find(exit => exit.to === HOME);
-  const home = direct ?? homeRoute(run.at, run.sol, run.visible).path.at(-1);
-  if (!home) return 'THE DRIFT · FRONT ' + Math.max(0, Math.floor(run.sol / 2)) + ' / 6';
+  const direct = exits(run.at, run.visible, run.sector).find(exit => exit.to === HOME);
+  const home = direct ?? homeRoute(run.at, run.sol, run.visible, run.sector).path.at(-1);
+  if (!home) return 'FRONT ' + Math.max(0, Math.floor(run.sol / 2)) + ' / 6';
   const left = closesIn(home.lane.index, run.sol);
   if (left > 0) return 'HOME LANE CLOSES IN ' + left + (left === 1 ? ' SOL' : ' SOLS');
   return inBand(home.lane.index, run.sol) ? 'HOME LANE CLOSED · ×3 FUEL' : 'HOME LANE CLEAR';
